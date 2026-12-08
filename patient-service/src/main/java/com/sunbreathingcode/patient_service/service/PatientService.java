@@ -4,6 +4,7 @@ import com.sunbreathingcode.patient_service.dto.PatientRequestDTO;
 import com.sunbreathingcode.patient_service.dto.PatientResponseDTO;
 import com.sunbreathingcode.patient_service.exception.EmailAlreadyExistsException;
 import com.sunbreathingcode.patient_service.exception.PatientNotFoundException;
+import com.sunbreathingcode.patient_service.grpc.BillingServiceGrpcClient;
 import com.sunbreathingcode.patient_service.mapper.PatientMapper;
 import com.sunbreathingcode.patient_service.model.Patient;
 import com.sunbreathingcode.patient_service.repository.PatientRepository;
@@ -17,7 +18,8 @@ import java.util.UUID;
 @Service
 @AllArgsConstructor
 public class PatientService {
-    private PatientRepository patientRepository;
+    private final PatientRepository patientRepository;
+    private final BillingServiceGrpcClient billingServiceGrpcClient;
 
     public List<PatientResponseDTO> getPatients() {
         List<Patient> patients = patientRepository.findAll();
@@ -29,11 +31,12 @@ public class PatientService {
             throw new EmailAlreadyExistsException("A patient with this email: " + patientRequestDTO.getEmail() + " already exists!");
         }
         Patient newPatient = patientRepository.save(PatientMapper.toModel(patientRequestDTO));
+        billingServiceGrpcClient.createBillingAccount(newPatient.getId().toString(), newPatient.getName(), newPatient.getEmail());
         return PatientMapper.toDTO(newPatient);
     }
 
     public PatientResponseDTO updatePatient(UUID id, PatientRequestDTO patientRequestDTO) {
-        Patient patient = patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found with ID: "+ id));
+        Patient patient = patientRepository.findById(id).orElseThrow(() -> new PatientNotFoundException("Patient not found with ID: " + id));
 
         if (patientRepository.existsByEmailAndIdNot(patientRequestDTO.getEmail(), id)) {
             throw new EmailAlreadyExistsException("A patient with this email: " + patientRequestDTO.getEmail() + " already exists!");
