@@ -10,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.UUID;
 
 @RestController
 @RequestMapping("/patients")
@@ -28,5 +29,11 @@ public class PatientController {
     public ResponseEntity<PatientResponseDTO> createPatient(@Valid @RequestBody PatientRequestDTO requestDTO) {
         PatientResponseDTO responseDTO = patientService.createPatient(requestDTO);
         return ResponseEntity.ok().body(responseDTO);
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<PatientResponseDTO> updatePatient(@PathVariable UUID id,@Valid @RequestBody PatientRequestDTO requestDTO) {
+        PatientResponseDTO patientResponseDTO = patientService.updatePatient(id, requestDTO);
+        return ResponseEntity.ok().body(patientResponseDTO);
     }
 }
