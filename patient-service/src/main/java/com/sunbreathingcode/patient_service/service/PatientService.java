@@ -5,6 +5,7 @@ import com.sunbreathingcode.patient_service.dto.PatientResponseDTO;
 import com.sunbreathingcode.patient_service.exception.EmailAlreadyExistsException;
 import com.sunbreathingcode.patient_service.exception.PatientNotFoundException;
 import com.sunbreathingcode.patient_service.grpc.BillingServiceGrpcClient;
+import com.sunbreathingcode.patient_service.kafka.KafkaProducer;
 import com.sunbreathingcode.patient_service.mapper.PatientMapper;
 import com.sunbreathingcode.patient_service.model.Patient;
 import com.sunbreathingcode.patient_service.repository.PatientRepository;
@@ -20,6 +21,7 @@ import java.util.UUID;
 public class PatientService {
     private final PatientRepository patientRepository;
     private final BillingServiceGrpcClient billingServiceGrpcClient;
+    private final KafkaProducer kafkaProducer;
 
     public List<PatientResponseDTO> getPatients() {
         List<Patient> patients = patientRepository.findAll();
@@ -32,6 +34,7 @@ public class PatientService {
         }
         Patient newPatient = patientRepository.save(PatientMapper.toModel(patientRequestDTO));
         billingServiceGrpcClient.createBillingAccount(newPatient.getId().toString(), newPatient.getName(), newPatient.getEmail());
+        kafkaProducer.sendEvent(newPatient);
         return PatientMapper.toDTO(newPatient);
     }
 
